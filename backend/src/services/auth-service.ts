@@ -2,7 +2,8 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import type { User } from "@prisma/client";
 import { config } from "../config.js";
-import { createUser } from "../repositories/user-repository.js";
+import { AppError } from "../errors/app-error.js";
+import { createUser, findUserByEmail } from "../repositories/user-repository.js";
 import type { z } from "zod";
 import type { registerSchema } from "../validation/auth.js";
 
@@ -29,6 +30,16 @@ export const registerUser = async (input: Registration) => {
     email: input.email,
     passwordHash,
   });
+
+  return { token: issueToken(user), user: toSafeUser(user) };
+};
+
+export const authenticateUser = async (email: string, password: string) => {
+  const user = await findUserByEmail(email);
+
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    throw new AppError(401, "Invalid email or password");
+  }
 
   return { token: issueToken(user), user: toSafeUser(user) };
 };
