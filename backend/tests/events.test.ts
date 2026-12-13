@@ -60,6 +60,69 @@ describe("event access and administration", () => {
     expect(invalid.status).toBe(400);
   });
 
+  it("allows admins to update event details and add seats consistently", async () => {
+    const admin = await createIdentity("ADMIN");
+    const created = await request(app)
+      .post("/api/events")
+      .set("Authorization", admin.authorization)
+      .send(eventInput({ eventCode: "CAPACITY" }));
+    expect(created.status).toBe(201);
+    const updated = await request(app)
+      .put(`/api/events/${created.body.event.id}`)
+      .set("Authorization", admin.authorization)
+      .send({ name: "Updated Summer Sounds" });
+    const expanded = await request(app)
+      .post(`/api/events/${created.body.event.id}/add-seats`)
+      .set("Authorization", admin.authorization)
+      .send({ seats: 5 });
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.event.name).toBe("Updated Summer Sounds");
+    expect(expanded.status).toBe(200);
+    expect(expanded.body.event).toMatchObject({ totalSeats: 45, availableSeats: 45 });
+  });
+
+  it("rejects event administration by users and preserves events with booking history", async () => {
+    const admin = await createIdentity("ADMIN");
+    const user = await createIdentity();
+    const created = await request(app)
+      .post("/api/events")
+      .set("Authorization", admin.authorization)
+      .send(eventInput({ eventCode: "BOOKED-EVENT" }));
+    expect(created.status).toBe(201);
+    const id = created.body.event.id as string;
+    const update = await request(app)
+      .put(`/api/events/${id}`)
+      .set("Authorization", user.authorization)
+      .send({ name: "Not Allowed" });
+    const addSeats = await request(app)
+      .post(`/api/events/${id}/add-seats`)
+      .set("Authorization", user.authorization)
+      .send({ seats: 5 });
+    const deletion = await request(app)
+      .delete(`/api/events/${id}`)
+      .set("Authorization", user.authorization);
+
+    expect(update.status).toBe(403);
+    expect(addSeats.status).toBe(403);
+    expect(deletion.status).toBe(403);
+
+    await prisma.booking.create({
+      data: {
+        userId: user.user.id,
+        eventId: id,
+        tickets: 1,
+        totalPrice: 3_550,
+      },
+    });
+    const rejectedDelete = await request(app)
+      .delete(`/api/events/${id}`)
+      .set("Authorization", admin.authorization);
+
+    expect(rejectedDelete.status).toBe(409);
+    expect(await prisma.booking.count({ where: { eventId: id } })).toBe(1);
+  });
+
   it("lists only upcoming events with sorting and pagination", async () => {
     const identity = await createIdentity();
     const now = new Date();
