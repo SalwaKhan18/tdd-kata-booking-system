@@ -9,6 +9,7 @@ import {
   type EventFilters,
 } from "../services/events";
 import type { Event, PageResult } from "../types";
+import { toMinorUnits } from "../utils/money";
 
 interface FilterForm {
   name: string;
@@ -32,13 +33,6 @@ const emptyFilters: FilterForm = {
 
 const pageSize = 9;
 
-const toMinorUnits = (value: string): number | undefined => {
-  if (!value.trim()) return undefined;
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim());
-  if (!match) throw new Error("Enter prices with up to two decimal places");
-  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-};
-
 const toIsoStart = (value: string): string | undefined =>
   value ? new Date(`${value}T00:00:00.000Z`).toISOString() : undefined;
 
@@ -59,10 +53,6 @@ export function EventsPage() {
   const [message, setMessage] = useState("");
 
   const loadEvents = async (form: FilterForm, page: number) => {
-    setLoading(true);
-    setError("");
-    setMessage("");
-
     try {
       const params: EventFilters = {
         page,
@@ -85,6 +75,7 @@ export function EventsPage() {
         : await getUpcomingEvents({ page, pageSize, sort: "dateTime", order: "asc" });
       setEvents(result.events);
       setPagination(result.pagination);
+      setError("");
     } catch (cause) {
       setError(errorMessage(cause, "Events could not be loaded"));
     } finally {
@@ -93,12 +84,23 @@ export function EventsPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Load remote events when the page opens.
     void loadEvents(emptyFilters, 1);
   }, []);
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setLoading(true);
+    setError("");
+    setMessage("");
     void loadEvents(filters, 1);
+  };
+
+  const changePage = (page: number) => {
+    setLoading(true);
+    setError("");
+    setMessage("");
+    void loadEvents(filters, page);
   };
 
   const book = async (eventId: string, tickets: number) => {
@@ -229,7 +231,7 @@ export function EventsPage() {
           <button
             className="button button--secondary"
             disabled={pagination.page <= 1 || loading}
-            onClick={() => void loadEvents(filters, pagination.page - 1)}
+            onClick={() => changePage(pagination.page - 1)}
             type="button"
           >
             Previous
@@ -238,7 +240,7 @@ export function EventsPage() {
           <button
             className="button button--secondary"
             disabled={pagination.page >= pagination.totalPages || loading}
-            onClick={() => void loadEvents(filters, pagination.page + 1)}
+            onClick={() => changePage(pagination.page + 1)}
             type="button"
           >
             Next

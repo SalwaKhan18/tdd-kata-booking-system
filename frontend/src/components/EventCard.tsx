@@ -12,6 +12,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
   const [quantity, setQuantity] = useState("1");
   const [booking, setBooking] = useState(false);
   const [error, setError] = useState("");
+  // eslint-disable-next-line react-hooks/purity -- Booking eligibility depends on the current time.
   const started = new Date(event.dateTime).getTime() <= Date.now();
   const soldOut = event.availableSeats === 0;
   const tickets = Number(quantity);

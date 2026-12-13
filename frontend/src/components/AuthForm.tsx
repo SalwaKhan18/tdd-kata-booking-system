@@ -9,10 +9,11 @@ export interface AuthFormValues {
 
 interface AuthFormProps {
   onSubmit: (values: AuthFormValues) => Promise<void>;
+  initialMode?: "login" | "register";
 }
 
-export function AuthForm({ onSubmit }: AuthFormProps) {
-  const [mode, setMode] = useState<"login" | "register">("login");
+export function AuthForm({ onSubmit, initialMode = "login" }: AuthFormProps) {
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

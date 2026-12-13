@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminPage } from "./AdminPage";
@@ -68,15 +68,16 @@ describe("AdminPage", () => {
 
     await user.click(screen.getByRole("button", { name: /edit jazz by the river/i }));
     const name = screen.getByLabelText("Event name for Jazz by the River");
-    await user.clear(name);
-    await user.type(name, "Updated Jazz");
+    fireEvent.change(name, { target: { value: "Updated Jazz" } });
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(eventService.updateEvent).toHaveBeenCalledWith(
       "event-1",
       expect.objectContaining({ name: "Updated Jazz" }),
     ));
-    await user.type(screen.getByLabelText("Seats to add for Updated Jazz"), "5");
+    const seats = screen.getByLabelText("Seats to add for Updated Jazz");
+    fireEvent.change(seats, { target: { value: "5" } });
+    expect(seats).toHaveValue(5);
     await user.click(screen.getByRole("button", { name: /add seats/i }));
 
     await waitFor(() => expect(eventService.addEventSeats).toHaveBeenCalledWith("event-1", 5));
