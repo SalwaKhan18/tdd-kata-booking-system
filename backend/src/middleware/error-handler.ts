@@ -19,6 +19,19 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
     return;
   }
 
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    ["P2003", "P2014"].includes(error.code)
+  ) {
+    response.status(409).json({ error: "This record is referenced by existing data" });
+    return;
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+    response.status(404).json({ error: "Record not found" });
+    return;
+  }
+
   console.error(error);
   response.status(500).json({ error: "An unexpected error occurred" });
 };
