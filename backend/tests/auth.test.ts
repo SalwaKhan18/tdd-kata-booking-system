@@ -50,3 +50,45 @@ describe("POST /api/auth/register", () => {
     expect(await prisma.user.count()).toBe(1);
   });
 });
+
+describe("POST /api/auth/login", () => {
+  it("authenticates valid credentials without exposing the password hash", async () => {
+    const credentials = {
+      name: "Alex Morgan",
+      email: "alex@example.com",
+      password: "A-strong-password-123",
+    };
+    await request(app).post("/api/auth/register").send(credentials);
+
+    const response = await request(app).post("/api/auth/login").send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.user.email).toBe(credentials.email);
+    expect(response.body.user.passwordHash).toBeUndefined();
+    expect(response.body.token).toEqual(expect.any(String));
+  });
+
+  it("returns the same unauthorized response for unknown users and wrong passwords", async () => {
+    await request(app).post("/api/auth/register").send({
+      name: "Alex Morgan",
+      email: "alex@example.com",
+      password: "A-strong-password-123",
+    });
+
+    const wrongPassword = await request(app).post("/api/auth/login").send({
+      email: "alex@example.com",
+      password: "incorrect-password",
+    });
+    const unknownUser = await request(app).post("/api/auth/login").send({
+      email: "missing@example.com",
+      password: "incorrect-password",
+    });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownUser.status).toBe(401);
+    expect(wrongPassword.body).toEqual(unknownUser.body);
+  });
+});
