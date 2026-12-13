@@ -26,7 +26,7 @@ describe("AuthForm", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<AuthForm onSubmit={onSubmit} />);
 
-    await user.click(screen.getByRole("button", { name: /create account/i }));
+    await user.click(screen.getByRole("button", { name: /create an account/i }));
     await user.type(screen.getByLabelText(/full name/i), "Alex Morgan");
     await user.type(screen.getByLabelText(/email/i), "alex@example.com");
     await user.type(screen.getByLabelText(/password/i), "a-strong-password");
