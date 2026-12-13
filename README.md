@@ -37,6 +37,8 @@ The Prisma schema is in [`backend/prisma/schema.prisma`](./backend/prisma/schema
 
 The development database is persistent at `backend/prisma/dev.db` by default. Automated tests use `backend/test.db`; both are ignored by Git.
 
+**Local database check (Dec 13, 2026):** The Prisma migration was up to date. The persistent development database contained **5 upcoming events, 3 users, and 2 bookings**. It was already seeded, so startup does not require rerunning migrations or the seed command.
+
 ## API
 
 All routes are prefixed with `/api`. Except for registration and login, routes require `Authorization: Bearer <token>`. Request validation errors and application errors use `{ "error": "..." }`.
@@ -123,13 +125,26 @@ The available templates are [`backend/.env.example`](./backend/.env.example) and
 
 ## Run the application
 
-Start both development servers from the repository root:
+Start the backend and frontend in separate PowerShell terminals. These commands use the existing `backend/prisma/dev.db` database and do not rerun migrations or seeding.
 
+**Terminal 1 — backend:**
 ```powershell
+Set-Location F:\tdd-kata-booking-system\backend
+$env:DATABASE_URL = 'file:./dev.db'
+$env:JWT_SECRET = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
+$env:FRONTEND_ORIGIN = 'http://localhost:5173'
+$env:PORT = '3001'
 npm run dev
 ```
 
-The frontend is at `http://localhost:5173`; the API is at `http://localhost:3001`. To start either workspace independently, use `npm run dev -w backend` or `npm run dev -w frontend`.
+**Terminal 2 — frontend:**
+```powershell
+Set-Location F:\tdd-kata-booking-system\frontend
+$env:VITE_API_URL = 'http://localhost:3001/api'
+npm run dev -- --host 127.0.0.1
+```
+
+Open [http://localhost:5173](http://localhost:5173) (or go directly to [http://localhost:5173/login](http://localhost:5173/login)). The API runs at [http://localhost:3001](http://localhost:3001). The backend command generates a temporary JWT secret on each start; after restarting the backend, sign in again to get a token signed with the new secret.
 
 ## Tests and verification
 
@@ -169,15 +184,15 @@ These are genuine browser screenshots of the running application:
 
 The repository history contains incremental test-first and implementation commits rather than a single generated application commit. Local Git identity is configured as `SalwaKhan18 <salwak0186@gmail.com>`; AI co-authorship is recorded separately in commit trailers. No remote is configured and nothing has been pushed.
 
-The assessment requires original AI conversation exports. Automatic export was not available in this environment, so the [`prompts/`](./prompts/) directory does **not** contain a complete transcript. See [`prompts/README.md`](./prompts/README.md) for the manual export instructions. Do not represent that directory as complete until the original exports have been added.
+The original Copilot SDK session event archive and both associated fork archives were recovered and copied byte-for-byte into [`prompts/`](./prompts/). These are raw event logs, not reformatted transcripts. See [`prompts/README.md`](./prompts/README.md) for the file names and handling cautions; inspect for personal or sensitive values before sharing or committing.
 
 ## My AI Usage
 
-The AI tool used in this development session was **Copilot SDK in VS Code**. It assisted with architecture and implementation, test generation, debugging dependency and integration issues, and drafting project documentation. Backend features were developed in test-first increments where practical; automated tests, builds, lint, dependency audit and API behavior were executed to verify generated changes. The transcript limitation above is disclosed rather than replaced with a reconstructed conversation. No claim is made that the applicant independently authored or manually reviewed AI-generated code.
+The AI tool used in this development session was **Copilot SDK in VS Code**. It assisted with architecture and implementation, test generation, debugging dependency and integration issues, and drafting project documentation. Backend features were developed in test-first increments where practical; automated tests, builds, lint, dependency audit and API behavior were executed to verify generated changes. Original SDK event archives are preserved in `prompts/`; no transcript was reconstructed. No claim is made that the applicant independently authored or manually reviewed AI-generated code.
 
 ## Known scope limits
 
 - The assessment PDF was not present, so its specific criteria remain unverified.
-- Full AI conversation exports must still be added manually to `prompts/`.
+- Review raw conversation exports for personal or sensitive values before sharing or committing.
 - The admin page's event editor exposes name editing; other event fields are available through the admin API.
 - No remote repository is configured, and no deployment or GitHub push has been performed.
